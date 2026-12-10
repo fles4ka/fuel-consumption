@@ -23,9 +23,7 @@ class PostgresUserRepository:
             return user_id is not None
 
     def find_credentials(self, username: str) -> tuple[int, str] | None:
-        statement = select(User.id, User.hashed_password).where(
-            User.username == username
-        )
+        statement = select(User.id, User.hashed_password).where(User.username == username)
 
         with Session(self.engine) as session:
             row = session.execute(statement).one_or_none()

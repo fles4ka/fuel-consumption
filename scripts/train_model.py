@@ -7,7 +7,6 @@ from sklearn.metrics import mean_absolute_error
 
 from fuel_consumption.units import mpg_to_liters_per_100_km
 
-
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_DIR / "data"
 MODEL_PATH = PROJECT_DIR / "models" / "fuel_model.pkl"
@@ -43,7 +42,7 @@ def main() -> None:
     print(f"Автомобилей для обучения: {len(train_targets)}")
     print(f"Автомобилей для проверки: {len(test_targets)}")
     print(f"Средняя абсолютная ошибка (MAE): {error:.2f} л/100 км")
-    print(f"Первый автомобиль из тестовой выборки:")
+    print("Первый автомобиль из тестовой выборки:")
     print(f"  Фактический расход: {test_targets[0]:.2f} л/100 км")
     print(f"  Прогноз модели: {predictions[0]:.2f} л/100 км")
     print(f"Модель сохранена: {MODEL_PATH.relative_to(PROJECT_DIR)}")

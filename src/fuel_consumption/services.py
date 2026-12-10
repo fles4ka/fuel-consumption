@@ -17,6 +17,8 @@ class RegistrationService:
 
     def register(self, username: str, password: str) -> bool:
         return self.users.add_user(username.strip(), self.hash_password(password))
+
+
 class CredentialsRepository(Protocol):
     def find_credentials(self, username: str) -> tuple[int, str] | None: ...
 

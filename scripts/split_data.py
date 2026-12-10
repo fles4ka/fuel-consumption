@@ -2,7 +2,6 @@ import csv
 from pathlib import Path
 from random import Random
 
-
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 
 
@@ -14,9 +13,7 @@ def write_rows(path: Path, header: list[str], rows: list[list[str]]) -> None:
 
 
 def main() -> None:
-    with (DATA_DIR / "fuel_consumption.csv").open(
-        encoding="utf-8", newline=""
-    ) as file:
+    with (DATA_DIR / "fuel_consumption.csv").open(encoding="utf-8", newline="") as file:
         reader = csv.reader(file)
         header = next(reader)
         rows = list(reader)

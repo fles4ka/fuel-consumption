@@ -3,7 +3,6 @@ from pydantic import BaseModel, Field
 
 from fuel_consumption.model_repository import load_model
 
-
 app = FastAPI(title="Прогноз расхода топлива", version="1.0.0")
 
 
@@ -38,6 +37,7 @@ def model_info() -> ModelInfo:
         ],
         prediction_unit="л/100 км",
     )
+
 
 class PredictionRequest(BaseModel):
     cylinders: int = Field(gt=0)

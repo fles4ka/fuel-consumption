@@ -4,7 +4,6 @@ from pathlib import Path
 
 from sklearn.ensemble import RandomForestRegressor
 
-
 MODEL_PATH = Path(__file__).resolve().parents[2] / "models" / "fuel_model.pkl"
 
 

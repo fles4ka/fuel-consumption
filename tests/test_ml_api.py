@@ -2,7 +2,6 @@ from fastapi.testclient import TestClient
 
 from fuel_consumption.ml_api import app
 
-
 client = TestClient(app)
 
 

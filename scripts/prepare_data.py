@@ -1,7 +1,6 @@
 import csv
 from pathlib import Path
 
-
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 SOURCE = PROJECT_DIR / "data" / "auto-mpg.data"
 OUTPUT = PROJECT_DIR / "data" / "fuel_consumption.csv"

@@ -36,6 +36,7 @@ def create_app() -> Flask:
         form = RegistrationForm()
 
         if form.validate_on_submit():
+            assert form.username.data is not None and form.password.data is not None
             if registration.register(form.username.data, form.password.data):
                 flash("Регистрация прошла успешно. Теперь можно войти.", "success")
                 return redirect(url_for("login"))
@@ -49,6 +50,7 @@ def create_app() -> Flask:
         form = LoginForm()
 
         if form.validate_on_submit():
+            assert form.username.data is not None and form.password.data is not None
             user_id = login_service.authenticate(
                 form.username.data,
                 form.password.data,
@@ -78,7 +80,10 @@ def create_app() -> Flask:
             weight_kg = form.weight_kg.data
             model_year = form.model_year.data
 
-            inputs = {
+            assert cylinders is not None and horsepower is not None
+            assert weight_kg is not None and model_year is not None
+
+            inputs: dict[str, int | float] = {
                 "cylinders": cylinders,
                 "horsepower": horsepower,
                 "weight_kg": weight_kg,
@@ -126,6 +131,7 @@ def create_app() -> Flask:
             flash("Не удалось подтвердить выход. Попробуйте ещё раз.", "warning")
 
         return redirect(url_for("dashboard"))
+
     @app.get("/history")
     def history() -> str | Response:
         if "user_id" not in session:
