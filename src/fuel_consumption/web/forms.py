@@ -26,3 +26,14 @@ class RegistrationForm(FlaskForm):
         ],
     )
     submit = SubmitField("Зарегистрироваться")
+
+class LoginForm(FlaskForm):
+    username = StringField(
+        "Логин",
+        validators=[DataRequired(message="Введите логин.")],
+    )
+    password = PasswordField(
+        "Пароль",
+        validators=[DataRequired(message="Введите пароль.")],
+    )
+    submit = SubmitField("Войти")

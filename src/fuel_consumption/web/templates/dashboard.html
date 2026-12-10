@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Личный кабинет — Прогноз расхода топлива{% endblock %}
+
+{% block content %}
+    <h1 class="mb-3">Личный кабинет</h1>
+    <p>Вы вошли как <strong>{{ session["username"] }}</strong>.</p>
+
+    <form method="post" action="{{ url_for('logout') }}">
+        {{ logout_form.hidden_tag() }}
+        <button type="submit" class="btn btn-outline-secondary">Выйти</button>
+    </form>
+{% endblock %}
