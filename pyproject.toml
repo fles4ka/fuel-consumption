@@ -7,7 +7,9 @@ authors = [
     { name = "Matveev", email = "fles4ka@gmail.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "scikit-learn>=1.10.0",
+]
 
 [project.scripts]
 fuel-consumption = "fuel_consumption:main"
