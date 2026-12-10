@@ -1,0 +1,63 @@
+from fastapi import FastAPI
+from pydantic import BaseModel, Field
+
+from fuel_consumption.model_repository import load_model
+
+
+app = FastAPI(title="Прогноз расхода топлива", version="1.0.0")
+
+
+class FeatureInfo(BaseModel):
+    name: str
+    type: str
+    unit: str
+
+
+class ModelInfo(BaseModel):
+    name: str
+    version: str
+    features: list[FeatureInfo]
+    prediction_unit: str
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/model-info")
+def model_info() -> ModelInfo:
+    return ModelInfo(
+        name="RandomForestRegressor",
+        version="1.0.0",
+        features=[
+            FeatureInfo(name="cylinders", type="integer", unit="цилиндры"),
+            FeatureInfo(name="horsepower", type="number", unit="л. с."),
+            FeatureInfo(name="weight_kg", type="number", unit="кг"),
+            FeatureInfo(name="model_year", type="integer", unit="год"),
+        ],
+        prediction_unit="л/100 км",
+    )
+
+class PredictionRequest(BaseModel):
+    cylinders: int = Field(gt=0)
+    horsepower: float = Field(gt=0, allow_inf_nan=False)
+    weight_kg: float = Field(gt=0, allow_inf_nan=False)
+    model_year: int = Field(ge=1000, le=9999)
+
+
+class PredictionResponse(BaseModel):
+    liters_per_100_km: float
+
+
+@app.post("/predict")
+def predict(data: PredictionRequest) -> PredictionResponse:
+    features = [
+        data.cylinders,
+        data.horsepower,
+        data.weight_kg,
+        data.model_year,
+    ]
+    model = load_model()
+    prediction = float(model.predict([features])[0])
+    return PredictionResponse(liters_per_100_km=round(prediction, 2))
