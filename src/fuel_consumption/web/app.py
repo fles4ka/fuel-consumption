@@ -3,13 +3,15 @@ import os
 from dotenv import load_dotenv
 from flask import Flask, flash, redirect, render_template, session, url_for
 from flask_wtf import FlaskForm
+from requests.exceptions import RequestException
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.wrappers import Response
 
 from fuel_consumption.infrastructure.database import create_database_engine
+from fuel_consumption.infrastructure.ml_client import FuelApiClient
 from fuel_consumption.infrastructure.user_repository import PostgresUserRepository
 from fuel_consumption.services import LoginService, RegistrationService
-from fuel_consumption.web.forms import LoginForm, RegistrationForm
+from fuel_consumption.web.forms import LoginForm, PredictionForm, RegistrationForm
 
 
 def create_app() -> Flask:
@@ -20,6 +22,7 @@ def create_app() -> Flask:
     users = PostgresUserRepository(create_database_engine())
     registration = RegistrationService(users, generate_password_hash)
     login_service = LoginService(users, check_password_hash)
+    ml_client = FuelApiClient(os.getenv("ML_API_URL", "http://127.0.0.1:8000"))
 
     @app.route("/register", methods=["GET", "POST"])
     def register() -> str | Response:
@@ -50,12 +53,32 @@ def create_app() -> Flask:
 
         return render_template("login.html", form=form)
 
-    @app.get("/")
+    @app.route("/", methods=["GET", "POST"])
     def dashboard() -> str | Response:
         if "user_id" not in session:
             return redirect(url_for("login"))
 
-        return render_template("dashboard.html", logout_form=FlaskForm())
+        form = PredictionForm()
+        prediction = None
+
+        if form.validate_on_submit():
+            try:
+                prediction = ml_client.predict(
+                    cylinders=form.cylinders.data,
+                    horsepower=form.horsepower.data,
+                    weight_kg=form.weight_kg.data,
+                    model_year=form.model_year.data,
+                )
+            except RequestException:
+                app.logger.exception("Ошибка запроса к ML API")
+                flash("Не удалось получить прогноз. Попробуйте ещё раз.", "danger")
+
+        return render_template(
+            "dashboard.html",
+            form=form,
+            prediction=prediction,
+            logout_form=FlaskForm(),
+        )
 
     @app.post("/logout")
     def logout() -> Response:
