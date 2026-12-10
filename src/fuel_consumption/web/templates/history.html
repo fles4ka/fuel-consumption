@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}История расчётов — Прогноз расхода топлива{% endblock %}
+
+{% block content %}
+    <h1 class="mb-3">История расчётов</h1>
+    <p>Пользователь: <strong>{{ session["username"] }}</strong></p>
+
+    {% for record in records %}
+        <article class="card mb-3">
+            <div class="card-body">
+                <h2 class="h5">Расчёт № {{ record.id }}</h2>
+                <p class="text-muted">
+                    {{ record.created_at.strftime("%d.%m.%Y %H:%M %z") }}
+                </p>
+                <dl>
+                    <dt>Цилиндры</dt>
+                    <dd>{{ record.input_data["cylinders"] }}</dd>
+                    <dt>Мощность</dt>
+                    <dd>{{ record.input_data["horsepower"] }} л. с.</dd>
+                    <dt>Масса</dt>
+                    <dd>{{ record.input_data["weight_kg"] }} кг</dd>
+                    <dt>Модельный год</dt>
+                    <dd>{{ record.input_data["model_year"] }}</dd>
+                </dl>
+                <p class="mb-0">
+                    Прогнозируемый расход:
+                    <strong>{{ "%.2f"|format(record.prediction) }} л/100 км</strong>
+                </p>
+            </div>
+        </article>
+    {% else %}
+        <p>У вас пока нет сохранённых расчётов.</p>
+    {% endfor %}
+
+    <a href="{{ url_for('dashboard') }}">Вернуться в личный кабинет</a>
+{% endblock %}

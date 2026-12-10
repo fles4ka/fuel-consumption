@@ -4,11 +4,15 @@ from dotenv import load_dotenv
 from flask import Flask, flash, redirect, render_template, session, url_for
 from flask_wtf import FlaskForm
 from requests.exceptions import RequestException
+from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.wrappers import Response
 
 from fuel_consumption.infrastructure.database import create_database_engine
 from fuel_consumption.infrastructure.ml_client import FuelApiClient
+from fuel_consumption.infrastructure.prediction_repository import (
+    PostgresPredictionRepository,
+)
 from fuel_consumption.infrastructure.user_repository import PostgresUserRepository
 from fuel_consumption.services import LoginService, RegistrationService
 from fuel_consumption.web.forms import LoginForm, PredictionForm, RegistrationForm
@@ -19,7 +23,10 @@ def create_app() -> Flask:
     app = Flask(__name__)
     app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
 
-    users = PostgresUserRepository(create_database_engine())
+    engine = create_database_engine()
+    users = PostgresUserRepository(engine)
+    predictions = PostgresPredictionRepository(engine)
+
     registration = RegistrationService(users, generate_password_hash)
     login_service = LoginService(users, check_password_hash)
     ml_client = FuelApiClient(os.getenv("ML_API_URL", "http://127.0.0.1:8000"))
@@ -42,7 +49,10 @@ def create_app() -> Flask:
         form = LoginForm()
 
         if form.validate_on_submit():
-            user_id = login_service.authenticate(form.username.data, form.password.data)
+            user_id = login_service.authenticate(
+                form.username.data,
+                form.password.data,
+            )
             if user_id is not None:
                 session.clear()
                 session["user_id"] = user_id
@@ -58,20 +68,46 @@ def create_app() -> Flask:
         if "user_id" not in session:
             return redirect(url_for("login"))
 
-        form = PredictionForm()
-        prediction = None
+        last_result = session.pop("last_result", None)
+        form = PredictionForm(data=last_result["inputs"] if last_result else {})
+        prediction = last_result["prediction"] if last_result else None
 
         if form.validate_on_submit():
+            cylinders = form.cylinders.data
+            horsepower = form.horsepower.data
+            weight_kg = form.weight_kg.data
+            model_year = form.model_year.data
+
+            inputs = {
+                "cylinders": cylinders,
+                "horsepower": horsepower,
+                "weight_kg": weight_kg,
+                "model_year": model_year,
+            }
+
             try:
                 prediction = ml_client.predict(
-                    cylinders=form.cylinders.data,
-                    horsepower=form.horsepower.data,
-                    weight_kg=form.weight_kg.data,
-                    model_year=form.model_year.data,
+                    cylinders=cylinders,
+                    horsepower=horsepower,
+                    weight_kg=weight_kg,
+                    model_year=model_year,
                 )
             except RequestException:
                 app.logger.exception("Ошибка запроса к ML API")
                 flash("Не удалось получить прогноз. Попробуйте ещё раз.", "danger")
+            else:
+                try:
+                    predictions.save(session["user_id"], inputs, prediction)
+                except SQLAlchemyError:
+                    app.logger.exception("Ошибка сохранения прогноза")
+                    flash("Прогноз рассчитан, но сохранить его не удалось.", "warning")
+                else:
+                    session["last_result"] = {
+                        "inputs": inputs,
+                        "prediction": prediction,
+                    }
+                    flash("Прогноз сохранён в истории.", "success")
+                    return redirect(url_for("dashboard"))
 
         return render_template(
             "dashboard.html",
@@ -88,6 +124,14 @@ def create_app() -> Flask:
             flash("Вы вышли из аккаунта.", "success")
         else:
             flash("Не удалось подтвердить выход. Попробуйте ещё раз.", "warning")
+
         return redirect(url_for("dashboard"))
+    @app.get("/history")
+    def history() -> str | Response:
+        if "user_id" not in session:
+            return redirect(url_for("login"))
+
+        records = predictions.list_for_user(session["user_id"])
+        return render_template("history.html", records=records)
 
     return app
