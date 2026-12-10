@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Регистрация — Прогноз расхода топлива{% endblock %}
+
+{% block content %}
+    <h1 class="mb-4">Регистрация</h1>
+
+    <form method="post">
+        {{ form.hidden_tag() }}
+
+        {% for field in [form.username, form.password, form.confirm_password] %}
+            <div class="mb-3">
+                {{ field.label(class_="form-label") }}
+                {{ field(class_="form-control") }}
+                {% for error in field.errors %}
+                    <div class="text-danger">{{ error }}</div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+
+        {% for error in form.csrf_token.errors %}
+            <div class="alert alert-danger">{{ error }}</div>
+        {% endfor %}
+
+        {{ form.submit(class_="btn btn-primary") }}
+    </form>
+{% endblock %}
