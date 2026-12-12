@@ -1,3 +1,4 @@
+import logging
 import os
 
 from dotenv import load_dotenv
@@ -21,6 +22,7 @@ from fuel_consumption.web.forms import LoginForm, PredictionForm, RegistrationFo
 def create_app() -> Flask:
     load_dotenv()
     app = Flask(__name__)
+    app.logger.setLevel(logging.INFO)
     app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
 
     engine = create_database_engine()
@@ -111,6 +113,11 @@ def create_app() -> Flask:
                         "inputs": inputs,
                         "prediction": prediction,
                     }
+                    app.logger.info(
+                        "Прогноз сохранён: user_id=%s, расход=%.2f л/100 км",
+                        session["user_id"],
+                        prediction,
+                    )
                     flash("Прогноз сохранён в истории.", "success")
                     return redirect(url_for("dashboard"))
 

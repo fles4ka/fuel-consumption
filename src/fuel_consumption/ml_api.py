@@ -1,8 +1,16 @@
-from fastapi import FastAPI
+import logging
+
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from fuel_consumption.model_repository import load_model
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(levelname)s %(name)s: %(message)s",
+)
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 app = FastAPI(title="Прогноз расхода топлива", version="1.0.0")
 
 
@@ -58,6 +66,16 @@ def predict(data: PredictionRequest) -> PredictionResponse:
         data.weight_kg,
         data.model_year,
     ]
-    model = load_model()
-    prediction = float(model.predict([features])[0])
+
+    try:
+        model = load_model()
+        prediction = float(model.predict([features])[0])
+    except Exception as error:
+        logger.exception("Не удалось получить прогноз модели")
+        raise HTTPException(
+            status_code=500,
+            detail="Не удалось рассчитать расход топлива.",
+        ) from error
+
+    logger.info("Прогноз рассчитан: %.2f л/100 км", prediction)
     return PredictionResponse(liters_per_100_km=round(prediction, 2))
