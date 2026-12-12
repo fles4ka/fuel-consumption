@@ -5,17 +5,22 @@ from dotenv import load_dotenv
 from flask import Flask, flash, redirect, render_template, session, url_for
 from flask_wtf import FlaskForm
 from requests.exceptions import RequestException
-from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.wrappers import Response
 
+from fuel_consumption.domain import VehicleFeatures
 from fuel_consumption.infrastructure.database import create_database_engine
 from fuel_consumption.infrastructure.ml_client import FuelApiClient
 from fuel_consumption.infrastructure.prediction_repository import (
     PostgresPredictionRepository,
 )
 from fuel_consumption.infrastructure.user_repository import PostgresUserRepository
-from fuel_consumption.services import LoginService, RegistrationService
+from fuel_consumption.services import (
+    LoginService,
+    PredictionSaveError,
+    PredictionService,
+    RegistrationService,
+)
 from fuel_consumption.web.forms import LoginForm, PredictionForm, RegistrationForm
 
 
@@ -32,6 +37,8 @@ def create_app() -> Flask:
     registration = RegistrationService(users, generate_password_hash)
     login_service = LoginService(users, check_password_hash)
     ml_client = FuelApiClient(os.getenv("ML_API_URL", "http://127.0.0.1:8000"))
+
+    prediction_service = PredictionService(ml_client, predictions)
 
     @app.route("/register", methods=["GET", "POST"])
     def register() -> str | Response:
@@ -85,41 +92,29 @@ def create_app() -> Flask:
             assert cylinders is not None and horsepower is not None
             assert weight_kg is not None and model_year is not None
 
-            inputs: dict[str, int | float] = {
-                "cylinders": cylinders,
-                "horsepower": horsepower,
-                "weight_kg": weight_kg,
-                "model_year": model_year,
-            }
-
+            vehicle = VehicleFeatures(
+                cylinders=cylinders,
+                horsepower=horsepower,
+                weight_kg=weight_kg,
+                model_year=model_year,
+            )
+            user_id = session["user_id"]
             try:
-                prediction = ml_client.predict(
-                    cylinders=cylinders,
-                    horsepower=horsepower,
-                    weight_kg=weight_kg,
-                    model_year=model_year,
-                )
+                prediction = prediction_service.calculate_and_save(user_id, vehicle)
             except RequestException:
                 app.logger.exception("Ошибка запроса к ML API")
                 flash("Не удалось получить прогноз. Попробуйте ещё раз.", "danger")
+            except PredictionSaveError as error:
+                prediction = error.prediction
+                app.logger.exception("Ошибка сохранения прогноза")
+                flash("Прогноз рассчитан, но сохранить его не удалось.", "warning")
             else:
-                try:
-                    predictions.save(session["user_id"], inputs, prediction)
-                except SQLAlchemyError:
-                    app.logger.exception("Ошибка сохранения прогноза")
-                    flash("Прогноз рассчитан, но сохранить его не удалось.", "warning")
-                else:
-                    session["last_result"] = {
-                        "inputs": inputs,
-                        "prediction": prediction,
-                    }
-                    app.logger.info(
-                        "Прогноз сохранён: user_id=%s, расход=%.2f л/100 км",
-                        session["user_id"],
-                        prediction,
-                    )
-                    flash("Прогноз сохранён в истории.", "success")
-                    return redirect(url_for("dashboard"))
+                session["last_result"] = {"inputs": vehicle.as_dict(), "prediction": prediction}
+                app.logger.info(
+                    "Прогноз сохранён: user_id=%s, расход=%.2f л/100 км", user_id, prediction
+                )
+                flash("Прогноз сохранён в истории.", "success")
+                return redirect(url_for("dashboard"))
 
         return render_template(
             "dashboard.html",

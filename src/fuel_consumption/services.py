@@ -1,6 +1,8 @@
 from collections.abc import Callable
 from typing import Protocol
 
+from fuel_consumption.domain import VehicleFeatures
+
 
 class UserRepository(Protocol):
     def add_user(self, username: str, hashed_password: str) -> bool: ...
@@ -41,3 +43,44 @@ class LoginService:
         if self.verify_password(stored_hash, password):
             return user_id
         return None
+
+
+class FuelPredictor(Protocol):
+    def predict(
+        self,
+        cylinders: int,
+        horsepower: float,
+        weight_kg: float,
+        model_year: int,
+    ) -> float: ...
+
+
+class PredictionSaveError(Exception):
+    def __init__(self, prediction: float) -> None:
+        super().__init__("Ошибка сохранения прогноза")
+        self.prediction = prediction
+
+
+class PredictionWriter(Protocol):
+    def save(
+        self,
+        user_id: int,
+        input_data: dict[str, int | float],
+        prediction: float,
+    ) -> None: ...
+
+
+class PredictionService:
+    def __init__(self, predictor: FuelPredictor, writer: PredictionWriter) -> None:
+        self.predictor = predictor
+        self.writer = writer
+
+    def calculate_and_save(self, user_id: int, vehicle: VehicleFeatures) -> float:
+        prediction = self.predictor.predict(
+            cylinders=vehicle.cylinders,
+            horsepower=vehicle.horsepower,
+            weight_kg=vehicle.weight_kg,
+            model_year=vehicle.model_year,
+        )
+        self.writer.save(user_id, vehicle.as_dict(), prediction)
+        return prediction

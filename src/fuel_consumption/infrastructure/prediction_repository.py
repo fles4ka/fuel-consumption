@@ -1,8 +1,10 @@
 from sqlalchemy import select
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from fuel_consumption.infrastructure.models import Prediction
+from fuel_consumption.services import PredictionSaveError
 
 
 class PostgresPredictionRepository:
@@ -21,8 +23,11 @@ class PostgresPredictionRepository:
             prediction=prediction,
         )
 
-        with Session(self.engine) as session, session.begin():
-            session.add(record)
+        try:
+            with Session(self.engine) as session, session.begin():
+                session.add(record)
+        except SQLAlchemyError as error:
+            raise PredictionSaveError(prediction) from error
 
     def list_for_user(self, user_id: int) -> list[Prediction]:
         statement = (
