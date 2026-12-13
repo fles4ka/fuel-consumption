@@ -1,6 +1,11 @@
+from typing import get_args
+
 from flask_wtf import FlaskForm
-from wtforms import FloatField, IntegerField, PasswordField, StringField, SubmitField
+from wtforms import FloatField, IntegerField, PasswordField, SelectField, StringField, SubmitField
+from wtforms.fields.choices import SelectChoice
 from wtforms.validators import DataRequired, EqualTo, InputRequired, Length, NumberRange
+
+from fuel_consumption import domain
 
 
 class RegistrationForm(FlaskForm):
@@ -41,32 +46,44 @@ class LoginForm(FlaskForm):
 
 
 class PredictionForm(FlaskForm):
-    cylinders = IntegerField(
+    cylinders = SelectField(
         "Число цилиндров",
-        validators=[
-            InputRequired(message="Введите число цилиндров."),
-            NumberRange(min=1, message="Число цилиндров должно быть положительным."),
-        ],
+        choices=[SelectChoice(value="", label="Выберите число цилиндров")]
+        + [SelectChoice(value=str(n), label=str(n)) for n in get_args(domain.CylinderCount)],
+        coerce=lambda value: int(value) if value else None,
+        validators=[InputRequired(message="Выберите число цилиндров.")],
     )
     horsepower = FloatField(
-        "Мощность, л. с.",
+        f"Мощность, л. с. ({domain.MIN_HP}–{domain.MAX_HP})",
         validators=[
             InputRequired(message="Введите мощность двигателя."),
-            NumberRange(min=0.01, message="Мощность должна быть не меньше 0,01 л. с."),
+            NumberRange(
+                min=domain.MIN_HP,
+                max=domain.MAX_HP,
+                message="Допустимая мощность от %(min)s до %(max)s л. с.",
+            ),
         ],
     )
     weight_kg = FloatField(
-        "Масса, кг",
+        f"Масса, кг ({domain.MIN_WEIGHT_KG}–{domain.MAX_WEIGHT_KG})",
         validators=[
             InputRequired(message="Введите массу автомобиля."),
-            NumberRange(min=0.01, message="Масса должна быть не меньше 0,01 кг."),
+            NumberRange(
+                min=domain.MIN_WEIGHT_KG,
+                max=domain.MAX_WEIGHT_KG,
+                message="Допустимая масса от %(min)s до %(max)s кг.",
+            ),
         ],
     )
     model_year = IntegerField(
-        "Модельный год",
+        f"Модельный год ({domain.MIN_YEAR}–{domain.MAX_YEAR})",
         validators=[
             InputRequired(message="Введите модельный год."),
-            NumberRange(min=1000, max=9999, message="Введите год четырьмя цифрами."),
+            NumberRange(
+                min=domain.MIN_YEAR,
+                max=domain.MAX_YEAR,
+                message="Введите год от %(min)s до %(max)s.",
+            ),
         ],
     )
     submit = SubmitField("Рассчитать расход")

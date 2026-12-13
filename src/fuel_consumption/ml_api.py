@@ -3,6 +3,7 @@ import logging
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
+from fuel_consumption import domain
 from fuel_consumption.model_repository import load_model
 
 logging.basicConfig(
@@ -48,10 +49,10 @@ def model_info() -> ModelInfo:
 
 
 class PredictionRequest(BaseModel):
-    cylinders: int = Field(gt=0)
-    horsepower: float = Field(gt=0, allow_inf_nan=False)
-    weight_kg: float = Field(gt=0, allow_inf_nan=False)
-    model_year: int = Field(ge=1000, le=9999)
+    cylinders: domain.CylinderCount
+    horsepower: float = Field(ge=domain.MIN_HP, le=domain.MAX_HP, allow_inf_nan=False)
+    weight_kg: float = Field(ge=domain.MIN_WEIGHT_KG, le=domain.MAX_WEIGHT_KG, allow_inf_nan=False)
+    model_year: int = Field(ge=domain.MIN_YEAR, le=domain.MAX_YEAR)
 
 
 class PredictionResponse(BaseModel):
