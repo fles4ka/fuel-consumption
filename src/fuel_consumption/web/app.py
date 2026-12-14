@@ -142,4 +142,8 @@ def create_app() -> Flask:
         records = predictions.list_for_user(session["user_id"])
         return render_template("history.html", records=records)
 
+    @app.get("/help")
+    def help_page() -> str:
+        return render_template("help.html")
+
     return app

@@ -1,51 +1,34 @@
 {% extends "base.html" %}
-
-{% block title %}Личный кабинет — Прогноз расхода топлива{% endblock %}
-
+{% block heading %}Прогноз расхода{% endblock %}
 {% block content %}
-    <h1 class="mb-3">Личный кабинет</h1>
-    <p>Вы вошли как <strong>{{ session["username"] }}</strong>.</p>
-
-    <p>
-        <a href="{{ url_for('history') }}">История моих расчётов</a>
-    </p>
-
-    <h2 class="h4 mt-4">Прогноз расхода топлива</h2>
-
     <form method="post" action="{{ url_for('dashboard') }}">
         {{ form.hidden_tag() }}
-
-        {% for field in [form.cylinders, form.horsepower, form.weight_kg, form.model_year] %}
-            <div class="mb-3">
-                {{ field.label(class_="form-label") }}
-                {% if field.type == "SelectField" %}
-                    {{ field(class_="form-select") }}
-                {% else %}
+        <div class="fields">
+            {% for field in [form.cylinders, form.horsepower, form.weight_kg, form.model_year] %}
+                <div>
+                    {{ field.label(class_="form-label") }}
                     {{ field(class_="form-control") }}
-                {% endif %}
-
-                {% for error in field.errors %}
-                    <div class="text-danger">{{ error }}</div>
-                {% endfor %}
-            </div>
-        {% endfor %}
-
+                    {% for error in field.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </div>
         {% for error in form.csrf_token.errors %}
             <div class="alert alert-danger" role="alert">{{ error }}</div>
         {% endfor %}
-
         {{ form.submit(class_="btn btn-primary") }}
     </form>
-
     {% if prediction is not none %}
-        <div class="alert alert-success mt-3" role="status">
-            Прогнозируемый расход:
-            <strong>{{ "%.2f"|format(prediction) }} л/100 км</strong>
+        <div class="result" role="status">
+            Расход топлива <strong>{{ "%.2f"|format(prediction) }} л/100 км</strong>
         </div>
     {% endif %}
-
-    <form method="post" action="{{ url_for('logout') }}" class="mt-4">
-        {{ logout_form.hidden_tag() }}
-        <button type="submit" class="btn btn-outline-secondary">Выйти</button>
-    </form>
+    <div class="actions">
+        <a href="{{ url_for('history') }}">История моих расчётов</a>
+        <form method="post" action="{{ url_for('logout') }}">
+            {{ logout_form.hidden_tag() }}
+            <button type="submit" class="logout">Выйти</button>
+        </form>
+    </div>
 {% endblock %}

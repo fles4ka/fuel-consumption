@@ -2,8 +2,8 @@
 
 {% block title %}Регистрация — Прогноз расхода топлива{% endblock %}
 
+{% block heading %}Регистрация{% endblock %}
 {% block content %}
-    <h1 class="mb-4">Регистрация</h1>
 
     <form method="post">
         {{ form.hidden_tag() }}
@@ -24,4 +24,5 @@
 
         {{ form.submit(class_="btn btn-primary") }}
     </form>
+    <p class="mt-3"><a href="{{ url_for('login') }}">Войти в аккаунт</a></p>
 {% endblock %}
